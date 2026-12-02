@@ -6,7 +6,7 @@ checks risk and margin, and places the orders with Zerodha and Angel One across 
 options, index futures, MCX and NCDEX commodity futures, and equity momentum.
 
 This repository is the write-up: how the system works and the problems it had to solve.
-The working code lives in [Kite_Automation](https://github.com/ekansh111/Kite_Automation).
+The code itself is private; this write-up explains how it works.
 
 ---
 
