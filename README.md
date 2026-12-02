@@ -83,6 +83,45 @@ daily P&L report keep the books right without manual steps.
 **Tests for every incident.** The code base has 141 pytest files. Each live incident gets a
 regression test before its fix goes to the server.
 
+## How size is decided
+
+- **Futures** are sized by volatility. The system's ATR and the contract's point value turn a
+  target risk from its capital pool into a number of lots, and systems on the same contract are
+  netted before anything is sent.
+- **Capital moves with results.** Each pool's sizing capital follows its booked and open P&L,
+  so positions grow and shrink with the account instead of staying fixed.
+- **Options** go through a ladder of limits: free margin, a worst-case gap budget for each book
+  and for the books together, an implied-volatility jump scenario with a separate weekend rule,
+  and a VIX add-on that ramps smoothly instead of in steps. New rungs log in shadow for weeks
+  before they are enforced.
+
+## Incidents and what changed
+
+| When | What happened | What changed |
+|---|---|---|
+| May 2026 | A config mistake made the engine close a castor position it should have kept | Config fixed, and guards that refuse an unintended flatten |
+| Jul 2026 | The monthly in-the-money call roll went wrong over two days | Run locks and quarantine of bad state, then the same hardening copied to the put roll |
+| Jul 2026 | That hardening deploy quietly removed a feature from the put roll | Feature restored; master is now synced with the live files after every deploy |
+| Aug 2026 | A broker rejection silently killed one instrument's worker thread, so its signals stopped | A rejection can no longer end the thread |
+| Oct 2026 | The tunnel died right after the morning start while the server looked healthy | A watchdog probes the public URL and restarts after two failures |
+| Nov 2026 | The tunnel's log went to a pipe nobody read; after ~500 requests it filled and froze the tunnel | The log goes to a file |
+| Dec 2026 | A resting NCDEX order was sent a second time and doubled a sale | The engine never re-sends its own resting order, and names and repairs a double |
+
+## Timeline
+
+| | |
+|---|---|
+| 2022 | First version: TradingView webhooks through ngrok to a Flask server on AWS, orders through Kite Connect |
+| 2023 | Angel One added as a second broker |
+| 2024–25 | Intraday and options scripts |
+| Apr 2026 | Accounts moved to static IPs for SEBI's API rules; a monthly put-buying roll |
+| Jun–Jul 2026 | Smooth VIX ramp, a capital model that handles deposits and withdrawals, NCDEX on a stateful engine, rate-limit hardening for Angel One |
+| Aug 2026 | Resting-order babysitter, a rebuilt daily P&L report, truthful capital books, a lost-signal audit for every chart |
+| Sep 2026 | The options sizing ladder enforced after its shadow run; an MCX night-roll plan; an NCDEX delivery sweep in alert-only mode |
+| Oct 2026 | The NCDEX browser worker with self-healing logins; the tunnel watchdog |
+| Nov 2026 | Stop safety on timed exits, margin checks before entries, the weekend rule, metals rolling four days out, an account fallback |
+| Dec 2026 | Puts spread across three indices, a double-order guard, margin checks for futures on the second broker |
+
 ## Research behind the rules
 
 Rules go live only after a backtest with realistic costs, and plenty do not make it.
